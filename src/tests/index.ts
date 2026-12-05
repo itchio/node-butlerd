@@ -142,6 +142,45 @@ async function testCancelConversation() {
     );
   }
 
+  // cancelling while the socket is still connecting
+  const schedulers: { [name: string]: (f: () => void) => void } = {
+    microtask: queueMicrotask,
+    immediate: setImmediate,
+  };
+  for (const name of Object.keys(schedulers)) {
+    let callErr: Error | undefined;
+    const call = client
+      .call(messages.VersionGet, {}, (conv) => {
+        schedulers[name](() => conv.cancel());
+      })
+      .then(
+        () => "resolved",
+        (e) => {
+          callErr = e instanceof Error ? e : new Error(String(e));
+          return "rejected";
+        },
+      );
+    let stuckTimer: NodeJS.Timeout | undefined;
+    const outcome = await Promise.race([
+      call,
+      new Promise<string>((resolve) => {
+        stuckTimer = setTimeout(() => resolve("stuck"), 1500);
+      }),
+    ]);
+    clearTimeout(stuckTimer);
+    console.log(`Cancel in a ${name}: ${outcome}`);
+    assertEqual(
+      outcome,
+      "rejected",
+      `call cancelled in a ${name} was rejected`,
+    );
+    assertEqual(
+      callErr!.message,
+      RequestError.fromInternalCode(InternalCode.ConversationCancelled).message,
+      "has the proper error message",
+    );
+  }
+
   s.cancel();
   await s.promise();
 }

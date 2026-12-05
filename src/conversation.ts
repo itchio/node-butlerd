@@ -268,6 +268,11 @@ export class Conversation {
     rc: RequestCreator<T, U>,
     params: T,
   ): Promise<U> {
+    if (this.cancelled) {
+      // write() drops the request, so nothing would ever settle it
+      throw RequestError.fromInternalCode(InternalCode.ConversationCancelled);
+    }
+
     const obj = rc(params || ({} as T))(this.client);
     if (typeof obj.id !== "number") {
       throw new Error(`missing id in request ${JSON.stringify(obj)}`);
