@@ -1,5 +1,9 @@
 # Changelog
 
+## [15.0.1] - 2026-12-04
+
+- Fix calls hanging forever when a conversation is cancelled while its socket is still connecting
+
 ## [15.0.0] - 2025-12-02
 
 **Package renamed to `@itchio/butlerd`** - Update your imports from `"butlerd"` to `"@itchio/butlerd"`
